@@ -4,7 +4,7 @@ Launcher desktop (Electron + React + TypeScript) para gerenciar, extrair, desenv
 
 ## Status
 
-Todas as 10 fases concluídas:
+Todas as 16 fases concluídas:
 
 1. Fundação (Electron/React/TS, SQLite via sql.js, IPC tipado)
 2. Gardenless Base (detecção/importação/validação/versões)
@@ -16,11 +16,24 @@ Todas as 10 fases concluídas:
 8. Community Hub (catálogo local-first, reviews, destaques, adaptadores)
 9. Zombie Editor + Empacotamento (instalador NSIS + portátil)
 10. Publicação GitHub + Release (repositório público + release v0.1.0)
+11. Security & Stability (path traversal, snapshots, diagnóstico)
+12. UI Overhaul (topbar, toasts, tema)
+13. Developer Studio (scripts, JSON, RTON, assets)
+14. Community Online (Modrinth real + download)
+15. Advanced Editors (import round-trip + templates)
+16. Automated Testing (vitest + CI + release v0.2.0)
+
+## Testes
+
+```powershell
+cd launcher
+cmd /c "npm test"
+```
 
 ## Links
 
 - Repositório: https://github.com/gabsgameplai-sys/pvz2-mod-launcher
-- Release: https://github.com/gabsgameplai-sys/pvz2-mod-launcher/releases/tag/v0.1.0
+- Release: https://github.com/gabsgameplai-sys/pvz2-mod-launcher/releases/tag/v0.2.0
 
 ## Requisitos
 

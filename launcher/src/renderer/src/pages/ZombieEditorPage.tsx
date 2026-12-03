@@ -31,6 +31,7 @@ const TABS: { id: Tab; label: string }[] = [
 interface ZombieEditorPageProps {
   onExport: (draft: ZombieDraft) => Promise<ZombieExportResult>
   onValidate: (draft: ZombieDraft) => Promise<ValidationResult>
+  onImport: (dir: string) => Promise<ZombieDraft | null>
 }
 
 function num(value: string): number {
@@ -65,6 +66,46 @@ export function ZombieEditorPage(props: ZombieEditorPageProps): JSX.Element {
   const [result, setResult] = useState<ZombieExportResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [importDir, setImportDir] = useState('')
+
+  const TEMPLATES: Record<string, Partial<ZombieDraft>> = {
+    basic: { name: 'Basic Zombie', toughness: 200, speed: 1, damage: 10, family: 'Basic' },
+    conehead: {
+      name: 'Conehead Zombie',
+      toughness: 370,
+      armor: 370,
+      speed: 1,
+      damage: 10,
+      family: 'Basic'
+    }
+  }
+
+  function applyTemplate(key: string): void {
+    const tpl = TEMPLATES[key]
+    if (!tpl) return
+    setDraft((d) => ({ ...d, ...tpl }))
+    setResult(null)
+    setError(null)
+  }
+
+  async function doImport(): Promise<void> {
+    if (!importDir.trim()) return
+    setBusy(true)
+    setError(null)
+    try {
+      const draft = await props.onImport(importDir)
+      if (draft) {
+        setDraft(draft)
+        setResult(null)
+      } else {
+        setError('Não foi possível ler ZombieFeatures.json da pasta')
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function patch(update: Partial<ZombieDraft>): void {
     setDraft((d) => ({ ...d, ...update }))
@@ -140,6 +181,27 @@ export function ZombieEditorPage(props: ZombieEditorPageProps): JSX.Element {
 
       {tab === 'creator' && (
         <section className="panel form">
+          <div className="form-actions" style={{ flexWrap: 'wrap' }}>
+            <select defaultValue="" onChange={(e) => applyTemplate(e.target.value)}>
+              <option value="">Carregar template…</option>
+              {Object.keys(TEMPLATES).map((k) => (
+                <option key={k} value={k}>
+                  {TEMPLATES[k].name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="Importar de pasta (jsons/)"
+              value={importDir}
+              onChange={(e) => setImportDir(e.target.value)}
+            />
+            <button type="button" className="btn" disabled={busy || !importDir.trim()} onClick={() => void doImport()}>
+              Importar
+            </button>
+            {busy && <span className="muted">Processando…</span>}
+            {error && <span style={{ color: 'var(--err)' }}>{error}</span>}
+          </div>
           <div className="grid-2">
             <label className="field">
               <span>CODENAME (id único)</span>

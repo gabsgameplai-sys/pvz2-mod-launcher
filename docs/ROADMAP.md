@@ -95,6 +95,27 @@ Entregável: app inicia, navega, lê/grava configurações reais.
 - Release v0.1.0: setup NSIS (~98,9 MB) + portátil (~86 MB), x64, sem code signing.
 - Obs: token OAuth sem scope `workflow`; CI (GitHub Actions) não habilitado.
 
+## Fase 11 — Security & Stability (concluída)
+- Path traversal (safeJoin), parse JSON com limite, redaction de segredos, snapshots do
+  banco (criar/restaurar/excluir) e diagnóstico. Hardening nos exports.
+
+## Fase 12 — UI Overhaul (concluída)
+- Topbar (título/subtítulo/tema/GitHub), toasts, scrollbars, hover/focus, animações,
+  responsividade.
+
+## Fase 13 — Developer Studio (concluída)
+- Árvore de arquivos do mod, editor de código, formatar/minificar JSON, converter RTON
+  via SEN, aba de assets. Escrita com backup automático e safeJoin.
+
+## Fase 14 — Community Online (concluída)
+- Modrinth real (API v2): busca, versões e download (importa no Mod Manager). Testado ao vivo.
+
+## Fase 15 — Advanced Editors (concluída)
+- Import round-trip (jsons/ -> draft) para plantas e zumbis + templates.
+
+## Fase 16 — Automated Testing (concluída)
+- vitest (22 testes, 7 arquivos) + CI (GitHub Actions) + release v0.2.0.
+
 ## Status
 - [x] Fase 1 (fundação) — ver `docs/ARCHITECTURE.md`.
 - [x] Fase 2 (Gardenless Base) — detecção/importação/validação/versões.
@@ -106,4 +127,10 @@ Entregável: app inicia, navega, lê/grava configurações reais.
 - [x] Fase 8 (Community Hub) — catálogo local-first, reviews, destaques, adaptadores.
 - [x] Fase 9 (Zombie Editor + Empacotamento) — editor de zumbis + instaladores.
 - [x] Fase 10 (Publicação GitHub + Release) — repositório público + release v0.1.0.
-- Todas as 10 fases concluídas. Próximos passos opcionais: backend online, CI, code signing.
+- [x] Fase 11 (Security & Stability) — safeJoin, snapshots, diagnóstico.
+- [x] Fase 12 (UI Overhaul) — topbar, toasts, tema.
+- [x] Fase 13 (Developer Studio) — scripts/JSON/RTON/assets.
+- [x] Fase 14 (Community Online) — Modrinth real + download.
+- [x] Fase 15 (Advanced Editors) — round-trip + templates.
+- [x] Fase 16 (Automated Testing) — vitest + CI + release v0.2.0.
+- Todas as 16 fases concluídas.

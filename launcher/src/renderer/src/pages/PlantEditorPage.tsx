@@ -32,6 +32,7 @@ const TABS: { id: Tab; label: string }[] = [
 interface PlantEditorPageProps {
   onExport: (draft: PlantDraft) => Promise<PlantExportResult>
   onValidate: (draft: PlantDraft) => Promise<ValidationResult>
+  onImport: (dir: string) => Promise<PlantDraft | null>
 }
 
 function num(value: string): number {
@@ -66,6 +67,54 @@ export function PlantEditorPage(props: PlantEditorPageProps): JSX.Element {
   const [result, setResult] = useState<PlantExportResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [importDir, setImportDir] = useState('')
+
+  const TEMPLATES: Record<string, Partial<PlantDraft>> = {
+    peashooter: {
+      name: 'Peashooter-like',
+      sunCost: 100,
+      damage: 20,
+      toughness: 300,
+      cooldown: 5,
+      family: 'Piercing',
+      abilities: [{ id: 'a1', kind: 'projectile', name: 'Pea', params: { speed: 5 } }]
+    },
+    wallnut: {
+      name: 'Wall-nut-like',
+      sunCost: 50,
+      damage: 0,
+      toughness: 4000,
+      cooldown: 20,
+      family: 'Wall'
+    }
+  }
+
+  function applyTemplate(key: string): void {
+    const tpl = TEMPLATES[key]
+    if (!tpl) return
+    setDraft((d) => ({ ...d, ...tpl }))
+    setResult(null)
+    setError(null)
+  }
+
+  async function doImport(): Promise<void> {
+    if (!importDir.trim()) return
+    setBusy(true)
+    setError(null)
+    try {
+      const draft = await props.onImport(importDir)
+      if (draft) {
+        setDraft(draft)
+        setResult(null)
+      } else {
+        setError('Não foi possível ler PlantFeatures.json da pasta')
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function patch(update: Partial<PlantDraft>): void {
     setDraft((d) => ({ ...d, ...update }))
@@ -138,6 +187,27 @@ export function PlantEditorPage(props: PlantEditorPageProps): JSX.Element {
 
       {tab === 'creator' && (
         <section className="panel form">
+          <div className="form-actions" style={{ flexWrap: 'wrap' }}>
+            <select defaultValue="" onChange={(e) => applyTemplate(e.target.value)}>
+              <option value="">Carregar template…</option>
+              {Object.keys(TEMPLATES).map((k) => (
+                <option key={k} value={k}>
+                  {TEMPLATES[k].name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="Importar de pasta (jsons/)"
+              value={importDir}
+              onChange={(e) => setImportDir(e.target.value)}
+            />
+            <button type="button" className="btn" disabled={busy || !importDir.trim()} onClick={() => void doImport()}>
+              Importar
+            </button>
+            {busy && <span className="muted">Processando…</span>}
+            {error && <span style={{ color: 'var(--err)' }}>{error}</span>}
+          </div>
           <div className="grid-2">
             <label className="field">
               <span>CODENAME (id único)</span>

@@ -16,6 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'planteditor', label: 'Plant Editor', icon: '🌱', phase: 7 },
   { id: 'zombieeditor', label: 'Zombie Editor', icon: '🧟', phase: 9 },
   { id: 'developer', label: 'Developer Build', icon: '🐛', phase: 6 },
+  { id: 'studio', label: 'Developer Studio', icon: '🧑‍💻', phase: 13 },
   { id: 'community', label: 'Community', icon: '👥', phase: 8 },
   { id: 'settings', label: 'Settings', icon: '⚙️', phase: 1 }
 ]
@@ -51,7 +52,7 @@ export function Sidebar({ current, onNavigate }: SidebarProps): JSX.Element {
           </li>
         ))}
       </ul>
-      <div className="sidebar-foot">v0.1.0 · Fase 9</div>
+      <div className="sidebar-foot">v0.2.0 · Fase 16</div>
     </nav>
   )
 }

@@ -2,9 +2,9 @@
  PVZ2 MOD LAUNCHER - STATUS DO PROGRESSO (HANDOFF PARA OUTRAS IAs)
 ================================================================================
 Atualizado: 2026-12-03
-Fase atual concluida: FASE 10 (Publicacao GitHub + Release)
-Proxima fase: nenhuma obrigatoria (10 fases concluidas).
-  Opcional: conectar backend online (Modrinth/CurseForge/Gardenest) via adaptadores.
+Fase atual concluida: FASE 16 (Testes Automatizados + CI)
+Proxima fase: nenhuma obrigatoria (16 fases concluidas).
+  Opcional: conectar backend online (Modrinth ja integrado; CurseForge/Gardenest pendentes).
 
 --------------------------------------------------------------------------------
  1. OBJETIVO
@@ -231,6 +231,46 @@ FASE 10 (Publicacao GitHub + Release) - OK
       PVZ2.Mod.Launcher-0.1.0-portable.exe (~86 MB)
       https://github.com/gabsgameplai-sys/pvz2-mod-launcher/releases/tag/v0.1.0
   - Obs: token OAuth sem scope `workflow`; workflow de CI removido (release manual via gh).
+FASE 11 (Security & Stability) - OK
+  - core/security/paths.ts: isPathInside, safeJoin (bloqueia path traversal),
+    sanitizeSegment, sanitizeCodename.
+  - core/security/json.ts: parseJsonSafe (limite de bytes), isJsonArray, redactSecrets.
+  - DB tabela snapshots + snapshotsRepo.
+  - services/recovery.ts: createSnapshot/list/restore/delete (copia launcher.db) e
+    getDiagnostics (contagens + versoes + status, sem segredos).
+  - Hardening: exportPlant/exportZombie usam safeJoin no destino.
+  - IPC/preload: recovery:snapshot/list/restore/delete/diagnostics.
+  - UI Settings: secao "Segurança & Recuperação" (criar/restaurar/excluir snapshot).
+FASE 12 (UI Overhaul) - OK
+  - Topbar (título, subtítulo, link GitHub, alternar tema) + Toaster (toasts).
+  - CSS: main-wrap, topbar, toasts, scrollbars, hover/focus, animações de página,
+    responsividade. Tema claro/escuro persistido.
+FASE 13 (Developer Studio) - OK
+  - core/studio/json.ts: detectKind, formatJson, minifyJson.
+  - services/studio.ts: listStudioFiles/listStudioAssets/readStudioFile/writeStudioFile
+    (safeJoin + backup automático antes de sobrescrever).
+  - IPC/preload: studio:list/read/write/assets. Nav "Developer Studio".
+  - UI: árvore de arquivos, editor de código, formatar/minificar JSON, converter RTON
+    via SEN (comando editável), aba Assets.
+FASE 14 (Community Online) - OK
+  - core/community/online/modrinth.ts: searchModrinth, getModrinthVersions,
+    hitToCommunityMod (API pública v2 real, sem chave).
+  - services/communityOnline.ts: searchCommunityOnline, getCommunityVersions,
+    downloadCommunityMod (baixa arquivo e importa no Mod Manager).
+  - IPC/preload: community:searchOnline/versions/download.
+  - UI Community: busca online (Modrinth) + botão Baixar. Testado ao vivo (3 hits).
+FASE 15 (Advanced Editors) - OK
+  - core/plants/import.ts e core/zombies/import.ts: round-trip jsons/ -> draft.
+  - services: importPlantFromDir/importZombieFromDir.
+  - IPC/preload: plant:import/zombie:import.
+  - UI: importar de pasta + templates (Peashooter/Wall-nut; Basic/Conehead).
+  - Teste: round-trip planta OK (codename/sunCost/damage/upgrades/abilities).
+FASE 16 (Automated Testing) - OK
+  - vitest@2 (compatível com Vite 5) + vitest.config.ts (aliases @shared/@core).
+  - 7 arquivos de teste, 22 testes: security/paths, security/json, community/catalog,
+    plants, zombies, studio/json, mods/manifest. `npm test` -> 22 passed.
+  - CI: .github/workflows/ci.yml (test + build; release em tags v*).
+  - Release v0.2.0 gerada (setup + portátil).
 
 --------------------------------------------------------------------------------
  8. PESQUISA REAl (Gardenless + SEN) - fatos confirmados
@@ -256,13 +296,12 @@ CONCLUSAO: SEN extrai ativos do PVZ2 ORIGINAL (materia-prima); Gardenless roda
 --------------------------------------------------------------------------------
  9. PROXIMA FASE - ESCOPO
 --------------------------------------------------------------------------------
-Todas as 10 fases concluidas (1 Fundacao, 2 Gardenless, 3 Mod Manager, 4 SEN,
-5 Player Build, 6 Developer, 7 Plant Editor, 8 Community Hub, 9 Zombie Editor +
-Empacotamento, 10 Publicacao GitHub + Release).
+Todas as 16 fases concluidas (1 Fundacao ... 10 Publicacao, 11 Security,
+12 UI Overhaul, 13 Developer Studio, 14 Community Online, 15 Advanced Editors,
+16 Automated Testing).
 Proximos passos opcionais:
-  - Conectar backend online real (Modrinth/CurseForge/Gardenest) via
-    CommunitySourceAdapter (core/community/source.ts).
   - Re-autenticar gh com scope `workflow` para habilitar CI (GitHub Actions).
+  - Adaptadores online CurseForge (requer API key) e Gardenest.
   - Code signing do instalador (certificado) e icone customizado (build/icon.ico).
 
 --------------------------------------------------------------------------------
@@ -271,6 +310,7 @@ Proximos passos opcionais:
 - Rodar:  cd D:\plant\launcher  &&  cmd /c "npm run dev"   (ou npm run start)
 - Typecheck: cmd /c "npm run typecheck"   |  Build: cmd /c "npm run build"
 - Empacotar: cmd /c "npm run dist" (release/)  |  so diretorio: cmd /c "npm run dist:dir"
+- Testes: cmd /c "npm test" (vitest)
 - Nao usar `npm` direto no PowerShell (usar cmd /c).
 - Nao apagar arquivos do usuario sem autorizacao.
 - Manter docs/ atualizado; ao fim de cada fase: testar, compilar, documentar.

@@ -45,8 +45,26 @@ import {
   requestReload,
   runCompatibilityTest
 } from './services/devBuild'
-import { exportPlant } from './services/plantEditor'
-import { exportZombie } from './services/zombieEditor'
+import { exportPlant, importPlantFromDir } from './services/plantEditor'
+import { exportZombie, importZombieFromDir } from './services/zombieEditor'
+import {
+  createSnapshot,
+  deleteSnapshot,
+  getDiagnostics,
+  listSnapshots,
+  restoreSnapshot
+} from './services/recovery'
+import {
+  listStudioAssets,
+  listStudioFiles,
+  readStudioFile,
+  writeStudioFile
+} from './services/studio'
+import {
+  downloadCommunityMod,
+  getCommunityVersions,
+  searchCommunityOnline
+} from './services/communityOnline'
 import {
   addCommunityReview,
   getCommunityMod,
@@ -128,11 +146,13 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.plantValidate, (_evt, draft: PlantDraft): ValidationResult =>
     validateDraft(draft)
   )
+  ipcMain.handle(IPC.plantImport, (_evt, dir: string) => importPlantFromDir(dir))
 
   ipcMain.handle(IPC.zombieExport, (_evt, draft: ZombieDraft) => exportZombie(draft))
   ipcMain.handle(IPC.zombieValidate, (_evt, draft: ZombieDraft): ValidationResult =>
     validateZombieDraft(draft)
   )
+  ipcMain.handle(IPC.zombieImport, (_evt, dir: string) => importZombieFromDir(dir))
 
   ipcMain.handle(IPC.communityList, () => listCommunity())
   ipcMain.handle(IPC.communityGet, (_evt, id: string) => getCommunityMod(id))
@@ -149,6 +169,28 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC.communityImport, (_evt, path: string) => importCommunityCatalog(path))
   ipcMain.handle(IPC.communitySeed, () => seedCommunityFromLocal())
   ipcMain.handle(IPC.communityStatus, () => getCommunityStatus())
+  ipcMain.handle(IPC.communitySearchOnline, (_evt, query: string, limit?: number) =>
+    searchCommunityOnline(query, limit)
+  )
+  ipcMain.handle(IPC.communityVersions, (_evt, id: string) => getCommunityVersions(id))
+  ipcMain.handle(IPC.communityDownload, (_evt, id: string, versionId?: string) =>
+    downloadCommunityMod(id, versionId)
+  )
+
+  ipcMain.handle(IPC.recoverySnapshot, (_evt, label?: string) => createSnapshot(label))
+  ipcMain.handle(IPC.recoveryList, () => listSnapshots())
+  ipcMain.handle(IPC.recoveryRestore, (_evt, id: number) => restoreSnapshot(id))
+  ipcMain.handle(IPC.recoveryDelete, (_evt, id: number) => deleteSnapshot(id))
+  ipcMain.handle(IPC.recoveryDiagnostics, () => getDiagnostics())
+
+  ipcMain.handle(IPC.studioList, (_evt, uuid: string) => listStudioFiles(uuid))
+  ipcMain.handle(IPC.studioRead, (_evt, uuid: string, relative: string) =>
+    readStudioFile(uuid, relative)
+  )
+  ipcMain.handle(IPC.studioWrite, (_evt, uuid: string, relative: string, content: string) =>
+    writeStudioFile(uuid, relative, content)
+  )
+  ipcMain.handle(IPC.studioAssets, (_evt, uuid: string) => listStudioAssets(uuid))
 
   ipcMain.handle(IPC.logsList, (_evt, limit?: number) => logRepo.list(limit))
 }

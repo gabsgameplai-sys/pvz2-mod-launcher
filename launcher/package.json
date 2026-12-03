@@ -1,6 +1,6 @@
 {
   "name": "pvz2-mod-launcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Launcher for managing, extracting, developing and running Plants vs. Zombies 2 mods (Gardenless / GP-Next + SEN).",
   "author": "PVZ2 Mod Launcher",
   "license": "GPL-3.0-only",
@@ -14,7 +14,8 @@
     "dist:dir": "npm run build && electron-builder --dir",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web"
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "test": "vitest run"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",
@@ -33,7 +34,8 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
   },
   "allowScripts": {
     "electron@33.4.11": true,

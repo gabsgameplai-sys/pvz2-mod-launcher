@@ -48,8 +48,10 @@ const api: LauncherApi = {
   requestReload: () => ipcRenderer.invoke(IPC.devReload),
   exportPlant: (draft) => ipcRenderer.invoke(IPC.plantExport, draft),
   validatePlant: (draft) => ipcRenderer.invoke(IPC.plantValidate, draft),
+  importPlant: (dir) => ipcRenderer.invoke(IPC.plantImport, dir),
   exportZombie: (draft) => ipcRenderer.invoke(IPC.zombieExport, draft),
   validateZombie: (draft) => ipcRenderer.invoke(IPC.zombieValidate, draft),
+  importZombie: (dir) => ipcRenderer.invoke(IPC.zombieImport, dir),
   listCommunity: () => ipcRenderer.invoke(IPC.communityList),
   getCommunityMod: (id) => ipcRenderer.invoke(IPC.communityGet, id),
   listCommunityReviews: (modId) => ipcRenderer.invoke(IPC.communityReviews, modId),
@@ -59,6 +61,19 @@ const api: LauncherApi = {
   importCommunityCatalog: (path) => ipcRenderer.invoke(IPC.communityImport, path),
   seedCommunityFromLocal: () => ipcRenderer.invoke(IPC.communitySeed),
   getCommunityStatus: () => ipcRenderer.invoke(IPC.communityStatus),
+  searchCommunityOnline: (query, limit) => ipcRenderer.invoke(IPC.communitySearchOnline, query, limit),
+  getCommunityVersions: (id) => ipcRenderer.invoke(IPC.communityVersions, id),
+  downloadCommunityMod: (id, versionId) => ipcRenderer.invoke(IPC.communityDownload, id, versionId),
+  createSnapshot: (label) => ipcRenderer.invoke(IPC.recoverySnapshot, label),
+  listSnapshots: () => ipcRenderer.invoke(IPC.recoveryList),
+  restoreSnapshot: (id) => ipcRenderer.invoke(IPC.recoveryRestore, id),
+  deleteSnapshot: (id) => ipcRenderer.invoke(IPC.recoveryDelete, id),
+  getDiagnostics: () => ipcRenderer.invoke(IPC.recoveryDiagnostics),
+  listStudioFiles: (uuid) => ipcRenderer.invoke(IPC.studioList, uuid),
+  readStudioFile: (uuid, relative) => ipcRenderer.invoke(IPC.studioRead, uuid, relative),
+  writeStudioFile: (uuid, relative, content) =>
+    ipcRenderer.invoke(IPC.studioWrite, uuid, relative, content),
+  listStudioAssets: (uuid) => ipcRenderer.invoke(IPC.studioAssets, uuid),
   listLogs: (limit) => ipcRenderer.invoke(IPC.logsList, limit)
 }
 

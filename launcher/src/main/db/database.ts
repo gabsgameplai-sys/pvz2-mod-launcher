@@ -64,3 +64,8 @@ export function closeDatabase(): void {
   saveNow()
   db?.close()
 }
+
+/** Caminho do arquivo do banco (para snapshot/recuperação). */
+export function getDatabasePath(): string {
+  return dbPath
+}

@@ -3,7 +3,8 @@ import type {
   CommunityMod,
   CommunityReview,
   CommunitySource,
-  CommunityStatus
+  CommunityStatus,
+  ModInfo
 } from '@shared/models'
 
 interface CommunityPageProps {
@@ -19,6 +20,8 @@ interface CommunityPageProps {
   ) => Promise<CommunityReview>
   onToggleFeatured: (id: string, featured: boolean) => Promise<CommunityMod>
   onListReviews: (modId: string) => Promise<CommunityReview[]>
+  onSearchOnline: (query: string) => Promise<CommunityMod[]>
+  onDownload: (id: string) => Promise<ModInfo>
   onRefresh: () => Promise<void>
 }
 
@@ -47,6 +50,8 @@ export function CommunityPage(props: CommunityPageProps): JSX.Element {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [onlineQuery, setOnlineQuery] = useState('')
+  const [online, setOnline] = useState<CommunityMod[]>([])
 
   useEffect(() => {
     let alive = true
@@ -180,6 +185,61 @@ export function CommunityPage(props: CommunityPageProps): JSX.Element {
           {notice && <span className="saved">{notice}</span>}
           {error && <span style={{ color: 'var(--err)' }}>Erro: {error}</span>}
         </div>
+      </section>
+
+      <section className="panel form">
+        <h2>Buscar online (Modrinth)</h2>
+        <div className="form-actions">
+          <input
+            type="text"
+            placeholder="Buscar mods no Modrinth…"
+            value={onlineQuery}
+            onChange={(e) => setOnlineQuery(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!!busy || !onlineQuery.trim()}
+            onClick={() =>
+              void run('online', async () => {
+                setOnline(await props.onSearchOnline(onlineQuery))
+              })
+            }
+          >
+            Buscar
+          </button>
+          {busy && <span className="muted">Processando: {busy}…</span>}
+          {error && <span style={{ color: 'var(--err)' }}>Erro: {error}</span>}
+        </div>
+        {online.length > 0 && (
+          <div className="mod-grid">
+            {online.map((m) => (
+              <article key={m.id} className="card">
+                <div className="mod-head">
+                  <h3>{m.name}</h3>
+                  <span className="badge on">online</span>
+                </div>
+                <p className="muted">{m.author ?? '—'} · ⬇ {m.downloads}</p>
+                {m.summary && <p>{m.summary.slice(0, 120)}{m.summary.length > 120 ? '…' : ''}</p>}
+                <div className="form-actions" style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!!busy}
+                    onClick={() =>
+                      void run('download', async () => {
+                        const info = await props.onDownload(m.id)
+                        setNotice(`Baixado: ${info.name}`)
+                      })
+                    }
+                  >
+                    Baixar
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       {mods.length === 0 ? (

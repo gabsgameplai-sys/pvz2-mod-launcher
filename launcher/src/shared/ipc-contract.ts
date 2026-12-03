@@ -6,7 +6,9 @@ import type {
   CommunityMod,
   CommunityReview,
   CommunityStatus,
+  CommunityVersion,
   DevDashboard,
+  Diagnostics,
   GardenlessProgress,
   GardenlessStatus,
   GardenlessVersionRecord,
@@ -22,6 +24,8 @@ import type {
   SenProbeResult,
   SenRunResult,
   SenStatus,
+  SnapshotRecord,
+  StudioEntry,
   TestRun,
   ValidationResult,
   ZombieDraft,
@@ -71,8 +75,10 @@ export const IPC = {
   devReload: 'dev:reload',
   plantExport: 'plant:export',
   plantValidate: 'plant:validate',
+  plantImport: 'plant:import',
   zombieExport: 'zombie:export',
   zombieValidate: 'zombie:validate',
+  zombieImport: 'zombie:import',
   communityList: 'community:list',
   communityGet: 'community:get',
   communityReviews: 'community:reviews',
@@ -81,6 +87,18 @@ export const IPC = {
   communityImport: 'community:import',
   communitySeed: 'community:seed',
   communityStatus: 'community:status',
+  communitySearchOnline: 'community:searchOnline',
+  communityVersions: 'community:versions',
+  communityDownload: 'community:download',
+  recoverySnapshot: 'recovery:snapshot',
+  recoveryList: 'recovery:list',
+  recoveryRestore: 'recovery:restore',
+  recoveryDelete: 'recovery:delete',
+  recoveryDiagnostics: 'recovery:diagnostics',
+  studioList: 'studio:list',
+  studioRead: 'studio:read',
+  studioWrite: 'studio:write',
+  studioAssets: 'studio:assets',
   logsList: 'logs:list'
 } as const
 
@@ -127,8 +145,10 @@ export interface LauncherApi {
   requestReload(): Promise<void>
   exportPlant(draft: PlantDraft): Promise<PlantExportResult>
   validatePlant(draft: PlantDraft): Promise<ValidationResult>
+  importPlant(dir: string): Promise<PlantDraft | null>
   exportZombie(draft: ZombieDraft): Promise<ZombieExportResult>
   validateZombie(draft: ZombieDraft): Promise<ValidationResult>
+  importZombie(dir: string): Promise<ZombieDraft | null>
   listCommunity(): Promise<CommunityMod[]>
   getCommunityMod(id: string): Promise<CommunityMod | null>
   listCommunityReviews(modId: string): Promise<CommunityReview[]>
@@ -137,6 +157,18 @@ export interface LauncherApi {
   importCommunityCatalog(path: string): Promise<number>
   seedCommunityFromLocal(): Promise<number>
   getCommunityStatus(): Promise<CommunityStatus>
+  searchCommunityOnline(query: string, limit?: number): Promise<CommunityMod[]>
+  getCommunityVersions(id: string): Promise<CommunityVersion[]>
+  downloadCommunityMod(id: string, versionId?: string): Promise<ModInfo>
+  createSnapshot(label?: string): Promise<SnapshotRecord>
+  listSnapshots(): Promise<SnapshotRecord[]>
+  restoreSnapshot(id: number): Promise<void>
+  deleteSnapshot(id: number): Promise<void>
+  getDiagnostics(): Promise<Diagnostics>
+  listStudioFiles(uuid: string): Promise<StudioEntry[]>
+  readStudioFile(uuid: string, relative: string): Promise<string>
+  writeStudioFile(uuid: string, relative: string, content: string): Promise<void>
+  listStudioAssets(uuid: string): Promise<StudioEntry[]>
   listLogs(limit?: number): Promise<LogEntry[]>
 }
 

@@ -118,6 +118,13 @@ export function runMigrations(): void {
     body       TEXT,
     created_at TEXT NOT NULL
   )`)
+
+  run(`CREATE TABLE IF NOT EXISTS snapshots (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    label      TEXT,
+    path       TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`)
 }
 
 /** Adiciona uma coluna se ela ainda não existir (SQLite não suporta ADD COLUMN IF NOT EXISTS). */

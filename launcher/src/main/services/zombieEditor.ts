@@ -6,6 +6,8 @@ import {
   validateZombieDraft,
   type ZombieDraft
 } from '@core/zombies/draft'
+import { draftFromZombieFiles } from '@core/zombies/import'
+import { safeJoin } from '@core/security/paths'
 import type { ZombieExportResult } from '@shared/models'
 import { logRepo } from '../db/repositories'
 import { resolveDataRoot } from './paths'
@@ -23,7 +25,8 @@ export async function exportZombie(draft: ZombieDraft): Promise<ZombieExportResu
 
   const code = normalizeCodename(draft.codename)
   const files = buildZombieFiles(draft)
-  const dir = path.join(resolveDataRoot(), 'mods', `${code}-zombie-export`)
+  const dir = safeJoin(resolveDataRoot(), 'mods', `${code}-zombie-export`)
+  if (!dir) throw new Error('Destino de exportação inválido')
 
   fs.mkdirSync(dir, { recursive: true })
   for (const [relative, content] of Object.entries(files)) {
@@ -39,3 +42,21 @@ export async function exportZombie(draft: ZombieDraft): Promise<ZombieExportResu
 }
 
 export type { ZombieDraft }
+
+/** Lê uma pasta de mod e reconstrói o draft de zumbi (round-trip). */
+export function importZombieFromDir(dir: string): ZombieDraft | null {
+  if (!fs.existsSync(dir)) throw new Error(`Pasta não encontrada: ${dir}`)
+  const files: Record<string, string> = {}
+  const walk = (base: string): void => {
+    for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
+      const full = path.join(base, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else {
+        const rel = path.relative(dir, full).split(path.sep).join('/')
+        files[rel] = fs.readFileSync(full, 'utf8')
+      }
+    }
+  }
+  walk(dir)
+  return draftFromZombieFiles(files)
+}

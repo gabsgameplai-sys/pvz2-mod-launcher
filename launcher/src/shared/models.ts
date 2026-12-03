@@ -7,6 +7,7 @@ export type NavPage =
   | 'planteditor'
   | 'zombieeditor'
   | 'developer'
+  | 'studio'
   | 'community'
   | 'settings'
 
@@ -290,6 +291,7 @@ export interface CommunityMod {
   createdAt: string
   rating: number
   reviewCount: number
+  downloadUrl?: string | null
 }
 
 export interface CommunityReview {
@@ -306,6 +308,51 @@ export interface CommunityStatus {
   featured: number
   sources: CommunitySource[]
   reviews: number
+}
+
+export type StudioFileKind = 'script' | 'json' | 'rton' | 'asset' | 'other'
+
+export interface StudioEntry {
+  path: string
+  size: number
+  kind: StudioFileKind
+}
+
+export interface CommunityVersion {
+  id: string
+  name: string
+  versionNumber: string
+  gameVersions: string[]
+  loaders: string[]
+  files: { url: string; filename: string; primary: boolean }[]
+  datePublished: string
+  downloads: number
+}
+
+export interface SnapshotRecord {
+  id: number
+  label: string | null
+  path: string
+  createdAt: string
+}
+
+export interface Diagnostics {
+  appVersion: string
+  electron: string
+  node: string
+  chrome: string
+  dataRoot: string
+  databasePath: string
+  counts: {
+    mods: number
+    profiles: number
+    communityMods: number
+    reviews: number
+    backups: number
+    snapshots: number
+  }
+  gardenless: GardenlessStatus
+  senConfigured: boolean
 }
 
 export type LogLevel = 'info' | 'warn' | 'error'

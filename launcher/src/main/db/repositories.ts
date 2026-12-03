@@ -11,6 +11,7 @@ import type {
   LogLevel,
   ModVersionRecord,
   Profile,
+  SnapshotRecord,
   TestRun
 } from '@shared/models'
 import { all, get, run } from './database'
@@ -554,6 +555,35 @@ export const communityRepo = {
       sources,
       reviews: get<{ n: number }>(`SELECT COUNT(*) AS n FROM community_reviews`)?.n ?? 0
     }
+  }
+}
+
+export const snapshotsRepo = {
+  add(label: string | null, filePath: string): SnapshotRecord {
+    const createdAt = new Date().toISOString()
+    run(`INSERT INTO snapshots(label, path, created_at) VALUES(?, ?, ?)`, [
+      label,
+      filePath,
+      createdAt
+    ])
+    const id = get<{ id: number }>('SELECT last_insert_rowid() AS id')?.id ?? 0
+    return { id, label, path: filePath, createdAt }
+  },
+
+  list(): SnapshotRecord[] {
+    return all<{ id: number; label: string | null; path: string; created_at: string }>(
+      `SELECT id, label, path, created_at FROM snapshots ORDER BY id DESC`
+    ).map((r) => ({ id: r.id, label: r.label, path: r.path, createdAt: r.created_at }))
+  },
+
+  get(id: number): SnapshotRecord | undefined {
+    return get<SnapshotRecord>(`SELECT id, label, path, created_at FROM snapshots WHERE id = ?`, [
+      id
+    ])
+  },
+
+  remove(id: number): void {
+    run(`DELETE FROM snapshots WHERE id = ?`, [id])
   }
 }
 

@@ -6,6 +6,7 @@ import type {
   CommunityMod,
   CommunityStatus,
   DevDashboard,
+  Diagnostics,
   GardenlessProgress,
   GardenlessStatus,
   GardenlessVersionRecord,
@@ -15,11 +16,15 @@ import type {
   PlayerStatus,
   Profile,
   SenOperation,
-  SenStatus
+  SenStatus,
+  SnapshotRecord
 } from '@shared/models'
 import { NAV_ITEMS, Sidebar } from './components/Sidebar'
+import { Toaster } from './components/Toaster'
+import { Topbar } from './components/Topbar'
 import { CommunityPage } from './pages/CommunityPage'
 import { DeveloperPage } from './pages/DeveloperPage'
+import { DeveloperStudioPage } from './pages/DeveloperStudioPage'
 import { ExplorePage } from './pages/ExplorePage'
 import { ExtractorPage } from './pages/ExtractorPage'
 import { GardenlessPage } from './pages/GardenlessPage'
@@ -79,6 +84,8 @@ export function App(): JSX.Element {
     reviews: 0
   })
   const [logs, setLogs] = useState<LogEntry[]>([])
+  const [snapshots, setSnapshots] = useState<SnapshotRecord[]>([])
+  const [diagnostics, setDiagnostics] = useState<Diagnostics | null>(null)
 
   const refreshLogs = useCallback(async () => {
     setLogs(await window.api.listLogs(50))
@@ -98,6 +105,12 @@ export function App(): JSX.Element {
 
   const refreshDev = useCallback(async () => {
     setDashboard(await window.api.getDevDashboard())
+  }, [])
+
+  const refreshRecovery = useCallback(async () => {
+    const [s, d] = await Promise.all([window.api.listSnapshots(), window.api.getDiagnostics()])
+    setSnapshots(s)
+    setDiagnostics(d)
   }, [])
 
   const refreshCommunity = useCallback(async () => {
@@ -137,9 +150,19 @@ export function App(): JSX.Element {
       await refreshPlayer()
       await refreshDev()
       await refreshCommunity()
+      await refreshRecovery()
       await refreshLogs()
     })()
-  }, [refreshCommunity, refreshDev, refreshLogs, refreshMods, refreshPlayer, refreshSen, refreshVersions])
+  }, [
+    refreshCommunity,
+    refreshDev,
+    refreshLogs,
+    refreshMods,
+    refreshPlayer,
+    refreshRecovery,
+    refreshSen,
+    refreshVersions
+  ])
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme
@@ -239,6 +262,18 @@ export function App(): JSX.Element {
           <PlantEditorPage
             onExport={(d) => window.api.exportPlant(d)}
             onValidate={(d) => window.api.validatePlant(d)}
+            onImport={(dir) => window.api.importPlant(dir)}
+          />
+        )
+      case 'studio':
+        return (
+          <DeveloperStudioPage
+            mods={mods}
+            onListFiles={(u) => window.api.listStudioFiles(u)}
+            onRead={(u, r) => window.api.readStudioFile(u, r)}
+            onWrite={(u, r, c) => window.api.writeStudioFile(u, r, c)}
+            onListAssets={(u) => window.api.listStudioAssets(u)}
+            onRunSenRaw={(a) => window.api.runSenRaw(a)}
           />
         )
       case 'community':
@@ -251,6 +286,8 @@ export function App(): JSX.Element {
             onAddReview={(id, a, r, b) => window.api.addCommunityReview(id, a, r, b)}
             onToggleFeatured={(id, f) => window.api.setCommunityFeatured(id, f)}
             onListReviews={(id) => window.api.listCommunityReviews(id)}
+            onSearchOnline={(q) => window.api.searchCommunityOnline(q)}
+            onDownload={(id) => window.api.downloadCommunityMod(id)}
             onRefresh={refreshCommunity}
           />
         )
@@ -259,10 +296,22 @@ export function App(): JSX.Element {
           <ZombieEditorPage
             onExport={(d) => window.api.exportZombie(d)}
             onValidate={(d) => window.api.validateZombie(d)}
+            onImport={(dir) => window.api.importZombie(dir)}
           />
         )
       case 'settings':
-        return <SettingsPage settings={settings} onSave={handleSave} />
+        return (
+          <SettingsPage
+            settings={settings}
+            onSave={handleSave}
+            snapshots={snapshots}
+            diagnostics={diagnostics}
+            onCreateSnapshot={(l) => window.api.createSnapshot(l)}
+            onRestoreSnapshot={(id) => window.api.restoreSnapshot(id)}
+            onDeleteSnapshot={(id) => window.api.deleteSnapshot(id)}
+            onRefreshRecovery={refreshRecovery}
+          />
+        )
       default: {
         const item = NAV_ITEMS.find((n) => n.id === page)
         return (
@@ -280,7 +329,15 @@ export function App(): JSX.Element {
   return (
     <div className={'app' + (settings.reduceMotion ? ' reduce-motion' : '')}>
       <Sidebar current={page} onNavigate={setPage} />
-      <main className="main">{renderPage()}</main>
+      <div className="main-wrap">
+        <Topbar
+          page={page}
+          theme={settings.theme}
+          onToggleTheme={() => void handleSave({ theme: settings.theme === 'dark' ? 'light' : 'dark' })}
+        />
+        <main className="main">{renderPage()}</main>
+      </div>
+      <Toaster />
     </div>
   )
 }
