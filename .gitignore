@@ -1,0 +1,18 @@
+# Runtime / user data (não versionar)
+/data/
+/pvzge-*.exe
+*.log
+
+# Node / Electron
+node_modules/
+launcher/node_modules/
+launcher/out/
+launcher/out-types/
+launcher/dist/
+launcher/release/
+launcher/launcher.db
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db

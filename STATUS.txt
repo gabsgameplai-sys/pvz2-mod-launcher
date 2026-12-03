@@ -1,0 +1,265 @@
+================================================================================
+ PVZ2 MOD LAUNCHER - STATUS DO PROGRESSO (HANDOFF PARA OUTRAS IAs)
+================================================================================
+Atualizado: 2026-12-03
+Fase atual concluida: FASE 9 (Zombie Editor + Empacotamento)
+Proxima fase: nenhuma obrigatoria (9 fases concluidas).
+  Opcional: conectar backend online (Modrinth/CurseForge/Gardenest) via adaptadores.
+
+--------------------------------------------------------------------------------
+ 1. OBJETIVO
+--------------------------------------------------------------------------------
+Launcher desktop para gerenciar/extrair/desenvolver/executar mods de
+Plants vs. Zombies 2 (Gardenless + GP-Next + SEN). Combina Modrinth/CurseForge
+(catalogo), Gardenless Community, SEN (extracao) e IDE (Plant Editor).
+
+Nao e mock: implementar funcionalidades reais, progressivamente, testando cada
+modulo. Nao inventar formatos/APIs/comandos.
+
+--------------------------------------------------------------------------------
+ 1b. STACK (DECISAO FINAL)
+--------------------------------------------------------------------------------
+- Electron + React + TypeScript (electron-vite). Escolhido por ja haver Node 26
+  na maquina e por NAO exigir Rust/MSVC (~4GB). Tauri foi descartado por falta de
+  toolchain. O core e agnostico de framework (portavel para Tauri no futuro).
+- SQLite via sql.js (WASM) -> sem compilacao nativa (evita node-gyp/MSVC).
+- Persistencia: db.export() -> grava launcher.db em userData (debounced 200ms).
+- ZIP: adm-zip (puro JS, sem build nativo) para importar mods .zip.
+
+--------------------------------------------------------------------------------
+ 3. LIMITACOES DO AMBIENTE (IMPORTANTE)
+--------------------------------------------------------------------------------
+- Node v26.13.1 OK. npm funciona SOMENTE via `cmd /c npm ...` (PowerShell bloqueia
+  npm.ps1 por ExecutionPolicy).
+- Git NAO instalado -> `git init` exige instalar Git antes (regra 11 do enunciado).
+- Rust/cargo/dotnet/VS Build Tools NAO instalados.
+- WebView2 presente.
+- Electron 33: postinstall foi bloqueado pelo npm (allowScripts). Foi necessario:
+    npm install-scripts approve electron
+    npm install-scripts approve esbuild
+    node node_modules/electron/install.js   (baixou zip 115MB em cache)
+  O zip estava em cache mas a extracao nao completava; foi extraido manualmente:
+    Expand-Archive <cache>/electron-v33.4.11-win32-x64.zip -> node_modules/electron/dist
+    Set-Content node_modules/electron/path.txt "electron.exe"
+  Se rodar em outra maquina, repetir esse processo.
+
+--------------------------------------------------------------------------------
+ 4. ESTRUTURA DE DIRETORIOS
+--------------------------------------------------------------------------------
+D:\plant\
+  STATUS.txt                 <- este arquivo
+  pvzge-0.16.31.exe          <- Gardenless do usuario (1.2GB, NAO TOCAR)
+  docs\                      ARCHITECTURE.md, RESEARCH.md, ROADMAP.md
+  data\                      runtime: gardenless\{Raw,Extracted,Config,Logs}, mods, backups, sen, db
+  launcher\                  app Electron
+    package.json, tsconfig*.json, electron.vite.config.ts, .gitignore
+    src\
+      shared\                models.ts, ipc-contract.ts (contrato IPC tipado)
+      core\                  NUCLEO agnostico: gardenless\{version,checksum}.ts,
+                             mods\{manifest,formats,deps,conflicts}.ts, sen\operations.ts,
+                             plants\{draft,export}.ts, zombies\{draft,export}.ts,
+                             community\{catalog,source}.ts
+      main\                  Electron main: index.ts, window.ts, ipc.ts
+        db\                  database.ts (sql.js), migrations.ts, repositories.ts
+        services\          gardenless.ts, modManager.ts, backup.ts, sen.ts,
+                             playerBuild.ts, devBuild.ts, plantEditor.ts, zombieEditor.ts,
+                             community.ts, paths.ts
+      preload\               index.ts (contextBridge -> window.api)
+      renderer\              index.html, src\{main.tsx,App.tsx,styles.css,
+        components\Sidebar.tsx, pages\*.tsx}
+
+--------------------------------------------------------------------------------
+ 5. CONTRATO IPC (window.api) - resumo
+--------------------------------------------------------------------------------
+app:info, settings:get/set, gardenless:status/detect/import/validate/setPath/
+setExpected/versions/progress, mods:list/import/install/uninstall/info/setVersion/
+versions, backups:list/restore, sen:status/probe/operations/verify/runRaw/batch/formats,
+profiles:list/create/setActive, player:setEnabled/prepare/launch/status,
+dev:dashboard/files/runTest/testRuns/reload, plant:export/validate,
+community:list/get/reviews/addReview/featured/import/seed/status,
+zombie:export/validate, logs:list.
+Canais definidos em src/shared/ipc-contract.ts (const IPC). Preload em
+src/preload/index.ts. Handlers em src/main/ipc.ts.
+
+--------------------------------------------------------------------------------
+ 6. BANCO (SQLite) - tabelas
+--------------------------------------------------------------------------------
+settings(key,value) | gardenless(id,path,version,data_dir,valid,checked_at,
+raw_path,sha256,expected_sha256) | gardenless_versions(version,path,sha256,
+imported_at,active) | mods(uuid,name,version,author,description,installed,path,
+installed_at,raw_path,extracted_path,installed_path,pack_path,active_version,meta) |
+mod_versions(uuid,version,path,imported_at,active) | backups(id,mod_uuid,version,kind,
+path,target,reason,created_at) | activity_log(id,ts,level,module,message).
+Migrations idempotentes em src/main/db/migrations.ts (ensureColumn).
+
+--------------------------------------------------------------------------------
+ 7. O QUE JA FOI FEITO
+--------------------------------------------------------------------------------
+FASE 1 (Fundacao) - OK
+  - Estrutura Electron/React/TS, tema escuro/verde, nav lateral (9 secoes),
+    area principal dinamica, Settings reais, SQLite + repos + log, Home/MyMods.
+FASE 2 (Gardenless Base) - OK
+  - core/gardenless (parse/compare versao, checksum).
+  - services/gardenless.ts: detect (existe/arquivo/versao/data-dir), import
+    (copia+SHA256 em streaming, progresso por %), validate (integridade +
+    checksum esperado opcional), setPath, setExpected, versoes.
+  - DB: colunas gardenless + tabela gardenless_versions.
+  - UI Gardenless real (status, progresso, checksum, tabela de versoes).
+FASE 3 (Mod Manager + Backup) - OK
+  - core/mods: manifest.ts (parse pack.json->ModManifest, sanitizeSlug, mergeFormats),
+    formats.ts (detectFormats por extensao), deps.ts (missingDependencies,
+    checkGpNextCompat).
+  - services/modManager.ts: importMod (.zip via adm-zip ou pasta; extrai para
+    Versions/<v>; Raw/ original; detecta formatos; grava mod.json+DB),
+    installMod (backup+copia para Installed/ e packs/<uuid> se dataDir conhecido),
+    uninstallMod (backup+remove), setModVersion (troca versao ativa; reinstala se ativo),
+    listMods/getModInfo/listModVersions.
+  - services/backup.ts: createBackup (cpSync para data/backups/<uuid>/<kind>-<ts>),
+    restoreBackup (remove alvo e recopy).
+  - DB: colunas mods + tabelas mod_versions, backups.
+  - UI My Mods real: importar, instalar/desinstalar, versoes, deps, compat, formatos,
+    backups com restaurar.
+  - Correcao importante: gpNextVersion = versao do GP-Next (gerenciador), NAO do jogo.
+    Compat compara settings.gpNextVersion (configuravel em Settings) com o requisito;
+    se desconhecido -> ok=true "nao verificavel" (evita falso negativo).
+  - Verificacao: typecheck/build/smoke test OK; teste do core (parse/formatos/deps/
+    compat) OK. Mod de exemplo em data/mods/_samples/demo-balance/.
+FASE 4 (Integracao SEN) - OK
+  - core/sen/operations.ts: parseHelpSubcommands (extrai subcomandos de `sen --help`),
+    renderArgs ({{file}}/{{out}}/{{name}}), verifyOperation (confere subcomando no help).
+  - services/sen.ts: getSenStatus (settings.senPath + exists), probeSen (roda `sen --help`
+    e `sen --version` reais), runRaw (qualquer comando real), runBatch (template por
+    arquivo, saida em outDir), identifyFormats (extensao), listOperations (catalogo
+    data/sen/operations.json), operationVerification.
+  - IPC/preload: sen:status/probe/operations/verify/runRaw/batch/formats.
+  - UI Extractor real: status, probe (--help/--version + subcomandos + help), catalogo com
+    verificado, execucao raw, lote com tabela (inválidos em vermelho), identificar formatos.
+  - Honesto: NAO inventa comandos; executa o binário `sen` real; sem SEN instalado,
+    status = "nao configurado" (sem extrator ficticio).
+  - Verificacao: typecheck/build/smoke OK; teste do core (parse help/render/verify) OK.
+FASE 5 (Player Build) - OK
+  - DB: tabelas profiles(id,name,is_active,created_at) e profile_mods(profile_id,uuid,enabled).
+  - repositories: profilesRepo (ensureDefault, list, get, getActive, create, setActive,
+    setEnabled, enabledMods).
+  - services/playerBuild.ts: listProfiles, getActiveProfile, createProfile, setActiveProfile,
+    setModEnabled (ativa->instala se preciso + checa deps no perfil; desativa->remove),
+    prepareMod, launchGame (spawn detached do pvzge.exe), getPlayerStatus.
+  - IPC/preload: profiles:list/create/setActive, player:setEnabled/prepare/launch/status.
+  - UI Explore = hub do jogador: barra de perfil (criar/trocar), botão Executar Gardenless,
+    busca, cards com Preparar/Ativar e Desativar; só mods ativos do perfil contam.
+  - Verificacao: typecheck/build/smoke OK.
+FASE 6 (Developer Build + Compatibility) - OK
+  - core/mods/conflicts.ts: computeFileConflicts (arquivo em >1 mod; dedup por mod).
+  - DB: tabela test_runs(id,profile_id,ts,ok,summary,details) + testRunsRepo.
+  - services/devBuild.ts: getModFiles, computeReport (deps/gpNext/features + conflitos),
+    runCompatibilityTest (persiste test_run + log), getDevDashboard, listTestRuns,
+    requestReload (apenas registra; recarga real e no GP-Next F9).
+  - IPC/preload: dev:dashboard/files/runTest/testRuns/reload.
+  - UI Developer real: cards (perfil/conflitos/resultado), executar teste, recarregar,
+    tabela de compatibilidade dos ativos, tabela de conflitos, arquivos modificados
+    (por mod), histórico de testes.
+  - Verificacao: typecheck/build/smoke OK; teste do core (matriz de conflitos) OK.
+FASE 7 (Plant Editor) - OK
+  - core/plants/draft.ts: tipos (PlantDraft/AbilityDesc/UpgradeLevel/VisualRefs/
+    AnimFrame), createDefaultDraft, normalizeCodename, validateDraft.
+  - core/plants/export.ts: buildModFiles gera pacote Gardenless real -> pack.json
+    (uuid custom.<codename>), jsons/features/PlantFeatures.json, jsons/objects/
+    PlantProps.json, jsons/objects/PlantAlmanac.json, jsons/extensions/plant-levels.json
+    e plant-editor.json (metadados de abilities/visual/animacao).
+  - services/plantEditor.ts: exportPlant (valida, escreve em data/mods/<slug>-export/,
+    loga e importa no Mod Manager via importMod).
+  - IPC/preload: plant:export/validate. Renderer com alias @core.
+  - UI Plant Editor real: abas Creator/Ability/Upgrade/Visual/Animation/Export;
+    Creator (codename/nome/sol/dano/vida/recarga/familia/raridade/desbloqueio/tags),
+    Ability (tipos + parametros chave=valor), Upgrade (niveis), Visual (sprites/
+    seedpacket/almanac/listas), Animation (frames), Export (validacao + exportacao).
+  - Honesto: comportamento real de habilidade exige scripts JS no GP-Next; o editor
+    exporta dados declarativos + jsons/ reais (sem inventar formatos).
+  - Verificacao: typecheck/build OK; teste do core (buildModFiles: normalizacao de
+    codename, pack/features/levels) OK.
+FASE 8 (Community Hub + Backend) - OK
+  - core/community/catalog.ts: toCommunityMod (normaliza campos/source), parseCatalogJson
+    (array ou { mods: [...] }), averageRating, mergeCatalog (dedup por id), normalizeRating.
+  - core/community/source.ts: interface CommunitySourceAdapter (ponto de extensao para
+    fontes online: Modrinth/CurseForge/Gardenest).
+  - DB: tabelas community_mods (id,name,summary,author,source,url,downloads,followers,
+    tags,versions,featured,updated_at,created_at) e community_reviews.
+  - repositories: communityRepo (list/get/upsert/setFeatured/addReview/listReviews/
+    ratingMap/count/status).
+  - services/community.ts: listCommunity, getCommunityMod, listCommunityReviews,
+    addCommunityReview (valida 1..5), setCommunityFeatured, getCommunityStatus,
+    importCommunityCatalog (JSON -> merge), seedCommunityFromLocal (a partir dos mods
+    reais importados), getCommunityAdapter (local implementado; online = null).
+  - IPC/preload: community:list/get/reviews/addReview/featured/import/seed/status.
+  - UI Community real: chips de status, busca + filtro por fonte, importar catalogo JSON,
+    popular com meus mods, secao Destaques, grid do catalogo, painel de detalhe com
+    resumo/autor/versoes/tags/downloads/followers, avaliacoes (lista + formulario) e
+    destacar/remover destaque. Auto-seed a partir dos mods locais quando catalogo vazio.
+  - Honesto: sem backend online configurado; adaptadores online ficam como extensao
+    (getCommunityAdapter retorna null -> sem dados ficticios).
+  - Verificacao: typecheck/build OK; teste do core (parse array/wrapped, normalizacao,
+    merge, averageRating, clamp) OK.
+FASE 9 (Zombie Editor + Empacotamento) - OK
+  - core/zombies/draft.ts: tipos (ZombieDraft/ZombieAbility), createDefaultZombieDraft,
+    validateZombieDraft (reaproveita normalizeCodename/RARITIES/UNLOCK_KINDS).
+  - core/zombies/export.ts: buildZombieFiles -> pack.json (uuid custom.<codename>),
+    jsons/features/ZombieFeatures.json, jsons/objects/ZombieProps.json,
+    jsons/objects/ZombieAlmanac.json, jsons/extensions/zombie-levels.json,
+    zombie-editor.json.
+  - services/zombieEditor.ts: exportZombie (valida, grava em data/mods/<slug>-zombie-export/,
+    loga e importa no Mod Manager).
+  - IPC/preload: zombie:export/validate. Nav item "Zombie Editor" (Fase 9).
+  - UI Zombie Editor real: abas Creator/Ability/Upgrade/Visual/Animation/Export
+    (toughness/speed/damage/attackCooldown/armor/sunDrop/familia/raridade/desbloqueio).
+  - CSS: .tabs/.tab/.subcard/.grid-2 e inputs number (usados por Plant e Zombie).
+  - Empacotamento: electron-builder (devDep) + electron-builder.yml + scripts
+    "dist"/"dist:dir". Gerados em release/:
+      PVZ2 Mod Launcher-0.1.0-setup.exe (~98,9 MB, NSIS)
+      PVZ2 Mod Launcher-0.1.0-portable.exe (~86 MB)
+    Sem code signing (certificado nao configurado).
+  - Verificacao: typecheck/build OK; teste do core (buildZombieFiles: codename, pack,
+    features, levels, props) OK; npm run dist OK.
+
+--------------------------------------------------------------------------------
+ 8. PESQUISA REAl (Gardenless + SEN) - fatos confirmados
+--------------------------------------------------------------------------------
+GARDENLESS = PvZ2 Gardendless (pvzge.com), remaster web/Cocos.
+  - Mods = pacotes `pack.json` (NAO OBB/RSB). Campos: uuid,name,version,
+    packFormatVersion:1, apiVersion:2(JS), js.entry, depends/optionalDepends,
+    gpNextVersion, requiredGpNextFeatures, author, description, priority.
+  - Conteudo: jsons/{features,objects,levels,lang,config,worldmap,extensions},
+    scripts/main.js, thumbnail.png/ico.
+  - GP-Next (embutido, F9) descobre `packs/` para migracao e instala em `installed/`.
+  - Data dir tem packs/, patches/, __gpn_edits/, mod-data/, save-backups/.
+  - Gardenest (nest.pvzge.com) = hub oficial (protocolo "Nest").
+SEN = Sen por Haruma (senharuma.com, GitHub harumazzz/Sen, GPL-3.0, v4.0.0).
+  - CLI `sen` (Shell C#/.NET8). Operacoes: SCG unpack/pack, OBB/RSB unpack/pack,
+    PAM<->XFL/JSON, RTON<->JSON. Uso: `sen ./x.js -method "js_evaluate"`.
+  - FLAGS EXATOS NAO PUBLICOS -> o adaptador DEVE descobrir via `sen --help`.
+FORMATS PVZ2: RSB/RSGP (magic 1bsr/pgsr, zlib, 4KB), RTON (binario tipo JSON),
+  PTX (RGBA/ETC1/PVRTC), PAM, POPFX, BNK/WEM.
+CONCLUSAO: SEN extrai ativos do PVZ2 ORIGINAL (materia-prima); Gardenless roda
+  mods pack.json. Launcher coexiste com GP-Next, nao substitui.
+
+--------------------------------------------------------------------------------
+ 9. PROXIMA FASE - ESCOPO
+--------------------------------------------------------------------------------
+Todas as 9 fases concluidas (1 Fundacao, 2 Gardenless, 3 Mod Manager, 4 SEN,
+5 Player Build, 6 Developer, 7 Plant Editor, 8 Community Hub, 9 Zombie Editor +
+Empacotamento).
+Proximos passos opcionais:
+  - Conectar backend online real (Modrinth/CurseForge/Gardenest) via
+    CommunitySourceAdapter (core/community/source.ts).
+  - Instalar Git (regra 11) e versionar o repositorio.
+  - Code signing do instalador (certificado) e icone customizado (build/icon.ico).
+
+--------------------------------------------------------------------------------
+ 10. CONVENCOES / COMANDOS
+--------------------------------------------------------------------------------
+- Rodar:  cd D:\plant\launcher  &&  cmd /c "npm run dev"   (ou npm run start)
+- Typecheck: cmd /c "npm run typecheck"   |  Build: cmd /c "npm run build"
+- Empacotar: cmd /c "npm run dist" (release/)  |  so diretorio: cmd /c "npm run dist:dir"
+- Nao usar `npm` direto no PowerShell (usar cmd /c).
+- Nao apagar arquivos do usuario sem autorizacao.
+- Manter docs/ atualizado; ao fim de cada fase: testar, compilar, documentar.
+================================================================================
