@@ -89,6 +89,12 @@ Entregável: app inicia, navega, lê/grava configurações reais.
 - Empacotamento: electron-builder + electron-builder.yml, scripts `dist`/`dist:dir`.
   Artefatos em `release/`: setup NSIS (~98,9 MB) e portátil (~86 MB), sem code signing.
 
+## Fase 10 — Publicação GitHub + Release (concluída)
+- Git + GitHub CLI instalados; repositório público criado e release publicada.
+- Repositório: https://github.com/gabsgameplai-sys/pvz2-mod-launcher
+- Release v0.1.0: setup NSIS (~98,9 MB) + portátil (~86 MB), x64, sem code signing.
+- Obs: token OAuth sem scope `workflow`; CI (GitHub Actions) não habilitado.
+
 ## Status
 - [x] Fase 1 (fundação) — ver `docs/ARCHITECTURE.md`.
 - [x] Fase 2 (Gardenless Base) — detecção/importação/validação/versões.
@@ -99,4 +105,5 @@ Entregável: app inicia, navega, lê/grava configurações reais.
 - [x] Fase 7 (Plant Editor) — creator/ability/upgrade/visual/animation + export jsons/.
 - [x] Fase 8 (Community Hub) — catálogo local-first, reviews, destaques, adaptadores.
 - [x] Fase 9 (Zombie Editor + Empacotamento) — editor de zumbis + instaladores.
-- Todas as 9 fases concluídas. Próximos passos opcionais: backend online, Git, code signing.
+- [x] Fase 10 (Publicação GitHub + Release) — repositório público + release v0.1.0.
+- Todas as 10 fases concluídas. Próximos passos opcionais: backend online, CI, code signing.

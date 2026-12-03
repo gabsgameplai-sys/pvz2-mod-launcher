@@ -2,8 +2,8 @@
  PVZ2 MOD LAUNCHER - STATUS DO PROGRESSO (HANDOFF PARA OUTRAS IAs)
 ================================================================================
 Atualizado: 2026-12-03
-Fase atual concluida: FASE 9 (Zombie Editor + Empacotamento)
-Proxima fase: nenhuma obrigatoria (9 fases concluidas).
+Fase atual concluida: FASE 10 (Publicacao GitHub + Release)
+Proxima fase: nenhuma obrigatoria (10 fases concluidas).
   Opcional: conectar backend online (Modrinth/CurseForge/Gardenest) via adaptadores.
 
 --------------------------------------------------------------------------------
@@ -219,6 +219,18 @@ FASE 9 (Zombie Editor + Empacotamento) - OK
     Sem code signing (certificado nao configurado).
   - Verificacao: typecheck/build OK; teste do core (buildZombieFiles: codename, pack,
     features, levels, props) OK; npm run dist OK.
+FASE 10 (Publicacao GitHub + Release) - OK
+  - Git 2.56.1 e GitHub CLI 2.106.0 instalados via winget.
+  - Repositorio local D:\plant inicializado (branch main) com .gitignore (exclui data/,
+    pvzge-*.exe, node_modules, out, release), README.md, LICENSE (GPL-3.0-only).
+  - Autenticacao gh via fluxo web (device code) no Brave; conta gabsgameplai-sys.
+  - Repositorio PUBLICO criado e code enviado:
+      https://github.com/gabsgameplai-sys/pvz2-mod-launcher
+  - Release v0.1.0 criada com 2 assets (x64, sem code signing):
+      PVZ2.Mod.Launcher-0.1.0-setup.exe (~98,9 MB)
+      PVZ2.Mod.Launcher-0.1.0-portable.exe (~86 MB)
+      https://github.com/gabsgameplai-sys/pvz2-mod-launcher/releases/tag/v0.1.0
+  - Obs: token OAuth sem scope `workflow`; workflow de CI removido (release manual via gh).
 
 --------------------------------------------------------------------------------
  8. PESQUISA REAl (Gardenless + SEN) - fatos confirmados
@@ -244,13 +256,13 @@ CONCLUSAO: SEN extrai ativos do PVZ2 ORIGINAL (materia-prima); Gardenless roda
 --------------------------------------------------------------------------------
  9. PROXIMA FASE - ESCOPO
 --------------------------------------------------------------------------------
-Todas as 9 fases concluidas (1 Fundacao, 2 Gardenless, 3 Mod Manager, 4 SEN,
+Todas as 10 fases concluidas (1 Fundacao, 2 Gardenless, 3 Mod Manager, 4 SEN,
 5 Player Build, 6 Developer, 7 Plant Editor, 8 Community Hub, 9 Zombie Editor +
-Empacotamento).
+Empacotamento, 10 Publicacao GitHub + Release).
 Proximos passos opcionais:
   - Conectar backend online real (Modrinth/CurseForge/Gardenest) via
     CommunitySourceAdapter (core/community/source.ts).
-  - Instalar Git (regra 11) e versionar o repositorio.
+  - Re-autenticar gh com scope `workflow` para habilitar CI (GitHub Actions).
   - Code signing do instalador (certificado) e icone customizado (build/icon.ico).
 
 --------------------------------------------------------------------------------
